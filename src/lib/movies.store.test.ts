@@ -17,6 +17,7 @@ vi.mock('./api.service', () => ({
     createMovie: vi.fn(),
     updateMovie: vi.fn(),
     deleteMovie: vi.fn(),
+    rateMovie: vi.fn(),
   }
 }));
 
@@ -218,6 +219,63 @@ describe('Movies Store (Svelte 5 Runes)', () => {
 
       expect(ok).toBe(false);
       expect(moviesStore.error).toBe('Forbidden');
+      expect(moviesStore.mutating).toBe(false);
+    });
+  });
+
+  describe('rateMovie', () => {
+    it('debería actualizar el rating de una película y llamar a la API', async () => {
+      // ARRANGE
+      const movie: Movie = { ...mockMovies[0] };
+      const ratedMovie: Movie = { ...movie, rating: 4 };
+
+      vi.mocked(api.getMovies).mockResolvedValue([movie]);
+      await moviesStore.loadMovies();
+      vi.mocked(api.rateMovie).mockResolvedValue(ratedMovie);
+
+      // ACT
+      const ok = await moviesStore.rateMovie(moviesStore.movies[0], 4);
+
+      // ASSERT
+      expect(ok).toBe(true);
+      expect(api.rateMovie).toHaveBeenCalledWith('1', 4);
+      expect(moviesStore.movies[0].rating).toBe(4);
+      expect(moviesStore.error).toBeNull();
+    });
+
+    it('debería rechazar ratings fuera del rango 0-5', async () => {
+      // ARRANGE
+      const movie: Movie = { ...mockMovies[0] };
+
+      vi.mocked(api.getMovies).mockResolvedValue([movie]);
+      await moviesStore.loadMovies();
+
+      // ACT
+      const ok = await moviesStore.rateMovie(moviesStore.movies[0], 6);
+
+      // ASSERT
+      expect(ok).toBe(false);
+      expect(api.rateMovie).not.toHaveBeenCalled();
+      expect(moviesStore.movies[0].rating).toBeUndefined();
+      expect(moviesStore.error).toBe('La puntuación debe estar entre 0 y 5.');
+    });
+
+    it('debería revertir el rating si la API falla', async () => {
+      // ARRANGE
+      const movie: Movie = { ...mockMovies[0], rating: 2 };
+
+      vi.mocked(api.getMovies).mockResolvedValue([movie]);
+      await moviesStore.loadMovies();
+      vi.mocked(api.rateMovie).mockRejectedValue(new Error('No se pudo puntuar'));
+
+      // ACT
+      const ok = await moviesStore.rateMovie(moviesStore.movies[0], 4);
+
+      // ASSERT
+      expect(ok).toBe(false);
+      expect(api.rateMovie).toHaveBeenCalledWith('1', 4);
+      expect(moviesStore.movies[0].rating).toBe(2);
+      expect(moviesStore.error).toBe('No se pudo puntuar');
       expect(moviesStore.mutating).toBe(false);
     });
   });
