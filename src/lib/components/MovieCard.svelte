@@ -5,14 +5,23 @@
   let { 
     movie,
     showActions = true,
+    onrate,
     ondelete,
     onedit
   }: {
     movie: Movie;
     showActions?: boolean;
+    onrate?: (movie: Movie, rating: number) => void;
     ondelete?: (id: string) => void;
     onedit?: (movie: Movie) => void;
   } = $props();
+
+  const ratingStars = [1, 2, 3, 4, 5];
+
+  function handleRate(rating: number) {
+    const nextRating = (movie.rating ?? 0) === rating ? 0 : rating;
+    onrate?.(movie, nextRating);
+  }
 
   // Handlers: ejecutan callbacks del padre directamente
   function handleDelete() {
@@ -47,6 +56,28 @@
       {#if movie.year}
         <span>Año: {movie.year}</span>
       {/if}
+    </div>
+
+    <div class="flex items-center gap-1" aria-label={`Puntuación: ${movie.rating ?? 0} de 5`}>
+      {#each ratingStars as star}
+        <button
+          type="button"
+          class={`h-8 w-8 text-xl leading-none transition ${
+            star <= (movie.rating ?? 0)
+              ? 'text-yellow-400 hover:text-yellow-500'
+              : 'text-slate-300 hover:text-yellow-300'
+          } disabled:cursor-default disabled:hover:text-slate-300`}
+          aria-label={
+            (movie.rating ?? 0) === star
+              ? 'Quitar puntuación'
+              : `Puntuar con ${star} ${star === 1 ? 'estrella' : 'estrellas'}`
+          }
+          disabled={!onrate}
+          onclick={() => handleRate(star)}
+        >
+          {star <= (movie.rating ?? 0) ? '★' : '☆'}
+        </button>
+      {/each}
     </div>
 
     {#if showActions}

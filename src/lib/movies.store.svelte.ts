@@ -83,6 +83,34 @@ export const moviesStore = {
     }
   },
 
+  // Puntuar película con optimistic update y rollback si falla la API
+  async rateMovie(movie: Movie, rating: number): Promise<boolean> {
+    error = null;
+
+    if (!Number.isFinite(rating) || rating < 0 || rating > 5) {
+      error = 'La puntuación debe estar entre 0 y 5.';
+      return false;
+    }
+
+    const targetMovie = movies.find(m => m.id === movie.id) ?? movie;
+    const previousRating = targetMovie.rating;
+
+    mutating = true;
+    targetMovie.rating = rating;
+
+    try {
+      const updatedMovie = await api.rateMovie(movie.id, rating);
+      targetMovie.rating = updatedMovie.rating ?? rating;
+      return true;
+    } catch (err) {
+      targetMovie.rating = previousRating;
+      error = err instanceof Error ? err.message : 'Error al puntuar película';
+      return false;
+    } finally {
+      mutating = false;
+    }
+  },
+
   // Limpiar estado completo
   reset() {
     movies = [];

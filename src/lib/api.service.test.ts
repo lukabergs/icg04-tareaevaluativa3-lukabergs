@@ -214,6 +214,36 @@ describe('API Service - Autenticación', () => {
       expect(headers.get('Authorization')).toBe(`Bearer ${token}`);
     });
 
+    it('debería enviar el rating al endpoint de puntuación', async () => {
+      // ARRANGE
+      const token = 'valid-token';
+      authToken.set(token);
+
+      (globalThis.fetch as any).mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: {
+          get: (name: string) => name === 'content-type' ? 'application/json' : null
+        },
+        json: async () => ({ id: '1', title: 'Inception', director: 'Christopher Nolan', rating: 4 })
+      });
+
+      // ACT
+      const response = await api.rateMovie('1', 4);
+
+      // ASSERT
+      expect(response.rating).toBe(4);
+      expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+
+      const callArgs = (globalThis.fetch as any).mock.calls[0];
+      expect(callArgs[0]).toBe('http://localhost:3000/api/movies/1/rate');
+      expect(callArgs[1].method).toBe('PATCH');
+      expect(callArgs[1].body).toBe(JSON.stringify({ rating: 4 }));
+
+      const headers = callArgs[1].headers as Headers;
+      expect(headers.get('Authorization')).toBe(`Bearer ${token}`);
+    });
+
     it('debería fallar si no hay token (401)', async () => {
       // ARRANGE
       authToken.clear();

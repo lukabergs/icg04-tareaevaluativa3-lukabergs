@@ -127,5 +127,7 @@ export const api = {
   deleteMovie: (id: string) => request<void>(`/api/movies/${id}`, { method: 'DELETE' }),
 
   // TODO (UD4 - Video): toggleFavorite
-  // TODO (UD4 - Ejercicio): rateMovie
+  // Actualiza la puntuación de una película del usuario conectado.
+  rateMovie: (id: string, rating: number) =>
+    request<Movie>(`/api/movies/${id}/rate`, { method: 'PATCH', body: { rating } }),
 };
